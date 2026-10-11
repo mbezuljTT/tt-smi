@@ -17,6 +17,9 @@ def get_default_discovery_options():
     options.low_power = True
     return options
 
+# Root of sysfs; overridden in tests.
+SYSFS_ROOT = "/sys"
+
 SMBUS_TELEMETRY_LIST = [
     "BOARD_ID",
     "ENUM_VERSION",
