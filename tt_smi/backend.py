@@ -705,11 +705,14 @@ class TTSMIBackend:
         if grid is None:
             print(f"Ethernet links of the {len(topo['chips'])} chips do not form a 2D grid.")
             return
-        print("\n".join(topology.format_axes(grid, topo["counts"])))
+        # Links to chips outside the grid (e.g. not opened by tt-smi) cannot be placed.
+        placed = set(grid.values())
+        counts = {pair: n for pair, n in topo["counts"].items() if set(pair) <= placed}
+        print("\n".join(topology.format_axes(grid, counts)))
         print()
-        print("\n".join(topology.format_grid_map(grid, topo["counts"])))
+        print("\n".join(topology.format_grid_map(grid, counts)))
         print()
-        print("\n".join(topology.check_grid_links(grid, topo["counts"])))
+        print("\n".join(topology.check_grid_links(grid, counts)))
 
     def get_pci_affinity(self, board_num) -> Tuple[str, str]:
         """(local_cpulist, numa_node) from PCI sysfs. N/A for remote chips or unreadable sysfs."""

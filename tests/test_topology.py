@@ -628,6 +628,13 @@ class TestPrintTopologyGrid:
         assert out.startswith("Grid: 2 rows (Y) x 2 columns (X)")
         assert "Map:" in out and "Link check" in out
 
+    def test_link_to_chip_outside_grid(self, capsys):
+        backend = qb_backend()
+        topo = backend.get_topology()
+        topo["counts"][(3, 99)] = 1
+        backend.get_topology = lambda: topo
+        assert "Link check" in self.out(backend, capsys)
+
     def test_no_grid(self, capsys):
         out = self.out(make_topo_backend({0: make_dev(), 1: make_dev()}, {}), capsys)
         assert out == "Ethernet links of the 2 chips do not form a 2D grid.\n"
