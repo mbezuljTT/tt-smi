@@ -641,7 +641,9 @@ class TTSMIBackend:
                 ports[i] = topology.classify_ports(i, links, connections)
         warnings = []
         has_off_host = any(p is not None for p in ports.values())
-        unhealthy = sorted(list(self.umd_cluster_descriptor.get_unhealthy_devices() or [])) if has_off_host else []
+        unhealthy = []
+        if has_off_host and hasattr(self.umd_cluster_descriptor, "get_unhealthy_devices"):
+            unhealthy = sorted(self.umd_cluster_descriptor.get_unhealthy_devices() or [])
         if unhealthy:
             warnings.append(
                 "unhealthy chips " + ", ".join(f"C{c}" for c in unhealthy)
