@@ -617,6 +617,10 @@ def get_dev_id_from_bdf(bdf: str) -> int:
     return n
 
 
+# tt-umd renamed TTDevice.PowerState {BUSY, IDLE} to {HIGH, LOW} (tt-umd #4142).
+LOW_POWER = TTDevice.PowerState.LOW if hasattr(TTDevice.PowerState, "LOW") else TTDevice.PowerState.IDLE
+
+
 def discover(options=None):
     """
     Discover devices with UMD and request the idle power state on each.
@@ -630,5 +634,5 @@ def discover(options=None):
         options = constants.get_default_discovery_options()
     cluster_descriptor, devices = TopologyDiscovery.discover(options=options)
     for device in devices.values():
-        device.set_power_state(TTDevice.PowerState.IDLE)
+        device.set_power_state(LOW_POWER)
     return cluster_descriptor, devices
