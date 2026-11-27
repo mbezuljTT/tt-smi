@@ -544,8 +544,10 @@ class TTSMIBackend:
                 SmiDeviceTargetKind.PCI_BDF: self.get_pci_bdf,
                 SmiDeviceTargetKind.DEV_TENSTORRENT_ID: self.get_pci_device_id,
             }[eth_input.type]
-            keys = {i: key(i) for i in self.devices}
-            selected = [i for i in self.devices if keys[i] in eth_input.value]
+            # BDF hex is case-insensitive; UMD reports lowercase.
+            keys = {i: str(key(i)).lower() for i in self.devices}
+            wanted = [str(v).lower() for v in eth_input.value]
+            selected = [i for i in self.devices if keys[i] in wanted]
         if not selected:
             print(
                 CMD_LINE_COLOR.RED,
@@ -555,7 +557,7 @@ class TTSMIBackend:
             sys.exit(1)
         if eth_input.type != SmiDeviceTargetKind.ALL:
             for target in eth_input.value:
-                if target not in keys.values():
+                if str(target).lower() not in keys.values():
                     print(
                         CMD_LINE_COLOR.YELLOW,
                         f"WARNING: no device matches {target}. Use -ls to list devices.",
@@ -566,7 +568,11 @@ class TTSMIBackend:
             print(
                 f"Device {i}: {self.get_device_name(i)} {self.device_infos[i]['board_type']}  ({self.get_pci_bdf(i)})"
             )
-            links = self.get_ethernet_status(i)
+            try:
+                links = self.get_ethernet_status(i)
+            except Exception as e:
+                print(f"    Ethernet link status read failed: {e}")
+                continue
             if links is None:
                 print(f"    Ethernet link status {self.get_ethernet_not_supported_reason(i)}.")
                 continue

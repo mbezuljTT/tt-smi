@@ -422,7 +422,7 @@ class TTSMI(App):
     def update_ethernet_table(self) -> None:
         """Fill ethernet table. Reads eth L1 once, so not in the telemetry loop"""
         if self.ethernet_links is None:
-            self.ethernet_links = {i: self.backend.get_ethernet_status(i) for i in self.backend.devices}
+            self.ethernet_links = {i: self.read_ethernet_status(i) for i in self.backend.devices}
         eth_table = self.get_widget_by_id(id="tt_smi_ethernet")
         eth_table.dt.cursor_type = "none"
         eth_table.dt.clear()
@@ -430,16 +430,26 @@ class TTSMI(App):
         hidden = [name for name, on in (("unused", self.eth_hide_unused), ("down", self.eth_hide_down)) if on]
         eth_table.dt.border_title = "Ethernet Links" + (f" (hiding {', '.join(hidden)})" if hidden else "")
 
+    def read_ethernet_status(self, board_num):
+        """Links, or the exception, so one bad chip does not crash the tab"""
+        try:
+            return self.backend.get_ethernet_status(board_num)
+        except Exception as e:
+            return e
+
     def format_ethernet_rows(self) -> List[List[Text]]:
         """Format ethernet rows"""
         all_rows = []
         ncols = len(constants.ETHERNET_TABLE_HEADER)
         for i, links in self.ethernet_links.items():
-            if links is None:
+            if links is None or isinstance(links, Exception):
+                reason = (
+                    f"read failed: {links}" if links is not None else self.backend.get_ethernet_not_supported_reason(i)
+                )
                 row = [Text("", justify="center") for _ in range(ncols)]
                 row[0] = Text(f"{i}", style=self.text_theme["yellow_bold"], justify="center")
                 row[3] = Text(
-                    self.backend.get_ethernet_not_supported_reason(i),
+                    reason,
                     style=self.text_theme["gray"],
                     justify="center",
                 )

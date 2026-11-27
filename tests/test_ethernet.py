@@ -271,6 +271,22 @@ class TestPrintEthernetStatus:
         backend.print_ethernet_status(parse_smi_device_input([]))
         assert "Ethernet link status requires a newer tt-umd" in capsys.readouterr().out
 
+    def test_read_error_per_chip(self, capsys):
+        bad = make_bh_device(BH_LINKS)
+        bad.get_soc_descriptor.side_effect = RuntimeError("boom")
+        backend = make_backend({0: bad, 1: make_bh_device(BH_LINKS)})
+        backend.get_pci_bdf = lambda i: f"0000:0{i + 1}:00.0"
+        backend.print_ethernet_status(parse_smi_device_input([]))
+        out = capsys.readouterr().out
+        assert "Ethernet link status read failed: boom" in out
+        assert "Device 1: Blackhole" in out
+
+    def test_bdf_case_insensitive(self, capsys):
+        backend = make_backend({0: make_bh_device(BH_LINKS)})
+        backend.get_pci_bdf = lambda i: "0000:0a:00.0"
+        backend.print_ethernet_status(parse_smi_device_input(["0000:0A:00.0"]))
+        assert "Device 0: Blackhole" in capsys.readouterr().out
+
     def test_no_match_exits(self):
         backend = make_backend({0: make_bh_device(BH_LINKS)})
         with pytest.raises(SystemExit) as e:
